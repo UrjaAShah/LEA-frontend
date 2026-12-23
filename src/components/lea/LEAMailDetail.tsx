@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { toast } from 'sonner';
-import { AlertTriangle, Download, FileText, Loader2, Paperclip } from 'lucide-react';
+import { AlertTriangle, CornerDownRight, Download, FileText, Loader2, MessagesSquare, Paperclip } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { leaService } from '@/services/lea.service';
-import type { LeaMail, LeaMailFile } from '@/types/lea';
+import type { LeaMail, LeaMailFile, LeaReply, LeaReplyReadiness } from '@/types/lea';
 import { LeaReplyBadge } from './LeaReplyBadge';
+import { LeaReplyPanel } from './LeaReplyPanel';
+import { LeaThreadMailCard } from './LeaThreadMailCard';
 
 const istStamp = (iso: string) =>
   new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -18,8 +20,20 @@ const NOT_STORED: Record<Exclude<LeaMailFile['status'], 'SAVED'>, string> = {
   FAILED: 'Not stored yet',
 };
 
-export const LEAMailDetail: React.FC<{ mail: LeaMail }> = ({ mail }) => {
+interface Props {
+  mail: LeaMail;
+  /** Whether "Prepare reply" can work (from /status) */
+  replyReadiness?: LeaReplyReadiness;
+  onReply: (reply: LeaReply) => void;
+  /** Makes another mail (of the thread) the open mail */
+  onSelectMail: (id: string) => void;
+}
+
+export const LEAMailDetail: React.FC<Props> = ({ mail, replyReadiness, onReply, onSelectMail }) => {
   const [downloading, setDownloading] = useState<string | null>(null);
+  const opened = new Date(mail.receivedAt).getTime();
+  const earlier = mail.thread.filter((t) => new Date(t.receivedAt).getTime() <= opened);
+  const later = mail.thread.filter((t) => new Date(t.receivedAt).getTime() > opened);
 
   const download = async (file: LeaMailFile) => {
     setDownloading(file.id);
@@ -49,6 +63,17 @@ export const LEAMailDetail: React.FC<{ mail: LeaMail }> = ({ mail }) => {
           <AlertTriangle className="w-4 h-4 text-warning mt-0.5 shrink-0" />
           <span>Not checked: the screen could not tell yet whether this mail needs a reply. It is checked again automatically.</span>
         </div>
+      )}
+
+      {earlier.length > 0 && (
+        <section className="space-y-2" aria-label="Earlier in this thread">
+          <p className="micro-label inline-flex items-center gap-1.5">
+            <MessagesSquare className="w-3 h-3" />
+            {earlier.length === 1 ? 'Earlier in this thread' : `Earlier in this thread (${earlier.length})`}
+          </p>
+          {earlier.map((t) => <LeaThreadMailCard key={t.id} item={t} onOpen={onSelectMail} />)}
+          <p className="text-[11px] text-muted-foreground inline-flex items-center gap-1"><CornerDownRight className="w-3 h-3" />This mail follows up the {earlier.length === 1 ? 'mail' : 'mails'} above</p>
+        </section>
       )}
 
       <section className="border border-border rounded-lg overflow-hidden">
@@ -92,6 +117,18 @@ export const LEAMailDetail: React.FC<{ mail: LeaMail }> = ({ mail }) => {
           </div>
         )}
       </section>
+
+      {later.length > 0 && (
+        <section className="space-y-2" aria-label="Later in this thread">
+          <p className="micro-label inline-flex items-center gap-1.5">
+            <MessagesSquare className="w-3 h-3" />
+            {later.length === 1 ? 'Later in this thread' : `Later in this thread (${later.length})`}
+          </p>
+          {later.map((t) => <LeaThreadMailCard key={t.id} item={t} onOpen={onSelectMail} />)}
+        </section>
+      )}
+
+      {mail.replyNeeded !== false && <LeaReplyPanel mail={mail} readiness={replyReadiness} onReply={onReply} />}
     </div>
   );
 };

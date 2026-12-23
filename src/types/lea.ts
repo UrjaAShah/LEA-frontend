@@ -47,6 +47,64 @@ export interface LeaMailSummary {
   replyNeeded: boolean | null;
   noReplyReason: LeaNoReplyReason | null;
   attachmentCount: number;
+  /** The bank's reply, if one has been prepared */
+  replyStatus: LeaReplyStatus | null;
+  /** How many mails on the desk belong to this mail's thread (1 = only this one) */
+  threadSize: number;
+  /** A follow-up (reminder, reply) to an earlier mail on the desk */
+  followUp: boolean;
+}
+
+/** Another mail of the same thread, listed under an opened mail (no body: opening it is recorded) */
+export interface LeaThreadMail {
+  id: string;
+  fromName: string;
+  fromEmail: string;
+  subject: string;
+  receivedAt: string;
+  replyNeeded: boolean | null;
+  noReplyReason: LeaNoReplyReason | null;
+  attachmentCount: number;
+  replyStatus: LeaReplyStatus | null;
+}
+
+export type LeaReplyStatus = 'DRAFT' | 'SENT' | 'FAILED';
+
+/** One query the agent ran while preparing a reply: what for, and how many rows came back (it never sees the rows) */
+export interface LeaReplyQuery {
+  id: string;
+  purpose: string;
+  sql: string;
+  rowCount: number | null;
+  error: string | null;
+  /** The Excel file this query became, if any */
+  fileName: string | null;
+}
+
+/** A prepared reply: the letter and one Excel file per item asked for */
+export interface LeaReply {
+  id: string;
+  status: LeaReplyStatus;
+  fromEmail: string;
+  to: string;
+  cc: string | null;
+  subject: string;
+  body: string;
+  theirReference: string | null;
+  preparedBy: string | null;
+  preparedAt: string | null;
+  model: string | null;
+  files: LeaMailFile[];
+  queries: LeaReplyQuery[];
+  /** Earlier mails of the thread the agent read along with this one */
+  earlierMails: { id: string; subject: string; receivedAt: string }[];
+}
+
+/** Whether "Prepare reply" can work right now, and if not, why */
+export interface LeaReplyReadiness {
+  ready: boolean;
+  problem: string | null;
+  model: string;
 }
 
 /** One mail opened on the desk. Opening it is recorded in the audit trail. */
@@ -58,6 +116,9 @@ export interface LeaMail extends LeaMailSummary {
   /** The whole mail as received (original.eml) */
   original: LeaMailFile | null;
   attachments: LeaMailFile[];
+  reply: LeaReply | null;
+  /** The other mails of its thread (earlier notice, reminders), oldest first */
+  thread: LeaThreadMail[];
 }
 
 export interface LeaStorageStatus {
@@ -83,4 +144,5 @@ export interface LeaDeskStatus {
   inbox?: LeaInboxStatus;
   storage?: LeaStorageStatus;
   classifier?: string;
+  reply?: LeaReplyReadiness;
 }

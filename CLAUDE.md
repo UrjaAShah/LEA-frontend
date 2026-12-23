@@ -25,14 +25,16 @@ src/
 │   ├── auth/LoginPage.tsx
 │   ├── layout/LeaLayout.tsx        header (user, sign out) + access check + desk
 │   ├── lea/LEADesk.tsx             mail list, status bar, refresh every 30 s
-│   ├── lea/LEAMailDetail.tsx       one mail, downloads
+│   ├── lea/LEAMailDetail.tsx       one mail, downloads, and its reply panel
+│   ├── lea/LeaReplyPanel.tsx       Prepare reply / Prepare again, the letter, Excel files, queries run
+│   ├── lea/LeaThreadMailCard.tsx   another mail of the thread: collapsed; "Show mail" opens it in place, "Open" selects it
 │   ├── lea/LeaReplyBadge.tsx       Reply needed / No reply · reason / Not checked
 │   └── ui/                         shadcn/ui parts; do not edit
 ├── contexts/AuthContext.tsx        user + login/logout (tokens in localStorage)
 ├── services/
 │   ├── api.ts                      apiFetch: Bearer token, refresh on TOKEN_EXPIRED
 │   ├── auth.service.ts             /api/auth/login, logout
-│   └── lea.service.ts              /api/lea/status, mails, mail, file download
+│   └── lea.service.ts              /api/lea/status, mails, mail, file download, prepareReply, reply file download
 ├── types/lea.ts                    User, roles, LEA types (same shapes as LEA-backend)
 └── lib/                            config.ts (API base URL), utils.ts (cn)
 ```
@@ -42,7 +44,9 @@ src/
 - Never open a mail or download a file without a click: each one adds a permanent audit row. The desk does not auto-select a mail, and React StrictMode must not double the request (see the `opening` ref in LEADesk).
 - Which roles see the desk is decided by the backend (`GET /api/lea/status` → `canView`, from bank.config.json). LeaLayout shows a "no access" message otherwise.
 - Keep `src/types/lea.ts` in step with LEA-backend's `src/types/lea.ts`.
-- All API calls go through `apiFetch` (or `leaService.downloadFile`, which adds the token itself).
+- All API calls go through `apiFetch` (or the download helpers in lea.service, which add the token themselves).
+- Threads: the detail shows earlier mails of the thread above the open mail and later ones below, collapsed with no body. Expanding one calls `openMail` (a recorded opening), once per card. List rows show "Follow-up" and the thread size.
+- "Prepare reply" calls the model and records queries in the audit trail: only on a click, and "Prepare again" asks for confirmation first. Mails screened "no reply" have no reply panel. The panel is disabled with the reason when `/status` says `reply.ready` is false.
 - Import alias `@/` → `src/`.
 
 ## Commands

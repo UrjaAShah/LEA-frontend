@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
-import { Gavel, Inbox, Loader2, MailOpen, Paperclip, RefreshCw, Sparkles, WifiOff } from 'lucide-react';
+import { CornerDownRight, FileSpreadsheet, Gavel, Inbox, Loader2, MailOpen, MessagesSquare, Paperclip, RefreshCw, Sparkles, WifiOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ApiError } from '@/services/api';
 import { leaService } from '@/services/lea.service';
-import type { LeaDeskStatus, LeaInboxStatus, LeaMail, LeaMailSummary, LeaStorageStatus } from '@/types/lea';
+import type { LeaDeskStatus, LeaInboxStatus, LeaMail, LeaMailSummary, LeaReply, LeaStorageStatus } from '@/types/lea';
 import { cn } from '@/lib/utils';
 import { LEAMailDetail } from './LEAMailDetail';
 import { LeaReplyBadge } from './LeaReplyBadge';
@@ -143,6 +143,12 @@ export const LEADesk: React.FC = () => {
     return () => { cancelled = true; };
   }, [selectedId, reloadOpen]);
 
+  /** A reply was prepared: show it in the open mail and mark the mail in the list */
+  const replyPrepared = useCallback((mailId: string, reply: LeaReply) => {
+    setOpen((o) => (o?.mail && o.id === mailId ? { ...o, mail: { ...o.mail, reply, replyStatus: reply.status } } : o));
+    setMails((list) => list.map((m) => (m.id === mailId ? { ...m, replyStatus: reply.status } : m)));
+  }, []);
+
   const checkNow = async () => {
     const before = new Set(known.current ?? []);
     setChecking(true);
@@ -231,6 +237,21 @@ export const LEADesk: React.FC = () => {
                   <p className="text-sm mt-0.5 line-clamp-2 text-foreground/90">{m.subject}</p>
                   <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                     <LeaReplyBadge mail={m} />
+                    {m.followUp && (
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary inline-flex items-center gap-1" title="Follows up an earlier mail on the desk (a reminder or reply)">
+                        <CornerDownRight className="w-2.5 h-2.5" />Follow-up
+                      </span>
+                    )}
+                    {m.threadSize > 1 && (
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold border border-border text-muted-foreground inline-flex items-center gap-1" title={`${m.threadSize} mails in this thread`}>
+                        <MessagesSquare className="w-2.5 h-2.5" />{m.threadSize}
+                      </span>
+                    )}
+                    {m.replyStatus === 'DRAFT' && (
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-success/10 text-success inline-flex items-center gap-1">
+                        <FileSpreadsheet className="w-2.5 h-2.5" />Draft ready
+                      </span>
+                    )}
                     {m.attachmentCount > 0 && (
                       <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold border border-border text-muted-foreground inline-flex items-center gap-1">
                         <Paperclip className="w-2.5 h-2.5" />
@@ -269,7 +290,7 @@ export const LEADesk: React.FC = () => {
               <Button variant="outline" size="sm" onClick={() => setReloadOpen((n) => n + 1)}>Try again</Button>
             </div>
           ) : openMail ? (
-            <LEAMailDetail key={openMail.id} mail={openMail} />
+            <LEAMailDetail key={openMail.id} mail={openMail} replyReadiness={status?.reply} onReply={(reply) => replyPrepared(openMail.id, reply)} onSelectMail={setSelectedId} />
           ) : (
             <div className="p-10 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
           )}

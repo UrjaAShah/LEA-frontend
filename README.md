@@ -2,6 +2,8 @@
 
 The LEA desk: where bank staff sign in and read the mails that law enforcement authorities send to the LEA mailbox. Every mail is listed with the screen's answer ("Reply needed", "No reply" and why, or "Not checked"). Opening a mail shows its text and lets staff download the original mail (.eml) and its attachments.
 
+For a mail that needs a reply, "Prepare reply" has the agent write a query for each item asked for; the results come back as Excel files, one per item, with a covering letter to review. The agent never sees the data, and nothing is sent from the desk yet.
+
 Opening a mail or downloading a file is recorded in the audit trail, so nothing opens by itself.
 
 The other two repos are `LEA-backend` (API, port 3011) and `LEA-database`.
